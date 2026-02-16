@@ -5,6 +5,53 @@ import { fetchAllOrders } from "@/store/slices/adminCustomerSlice";
 import { fetchAdmins } from "@/store/slices/adminSlice";
 import { fetchOrderLogsByOrderId, clearOrderLogs } from "@/store/slices/orderLogsSlice";
 
+
+// Smart pagination range (with ellipsis)
+const getPaginationRange = (currentPage, totalPages, siblingCount = 2) => {
+  const totalPageNumbers = siblingCount * 2 + 5;
+  // first + last + current + siblings + 2 dots
+
+  // If pages are small → show all
+  if (totalPageNumbers >= totalPages) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  const leftSibling = Math.max(currentPage - siblingCount, 1);
+  const rightSibling = Math.min(currentPage + siblingCount, totalPages);
+
+  const showLeftDots = leftSibling > 2;
+  const showRightDots = rightSibling < totalPages - 1;
+
+  const range = [];
+
+  // Always include first page
+  range.push(1);
+
+  // Left dots
+  if (showLeftDots) {
+    range.push("...");
+  }
+
+  // Middle pages
+  for (let i = leftSibling; i <= rightSibling; i++) {
+    if (i !== 1 && i !== totalPages) {
+      range.push(i);
+    }
+  }
+
+  // Right dots
+  if (showRightDots) {
+    range.push("...");
+  }
+
+  // Always include last page
+  if (totalPages > 1) {
+    range.push(totalPages);
+  }
+
+  return range;
+};
+
 const OrderHistory = () => {
   const dispatch = useDispatch();
   const { orders, loading, error } = useSelector((state) => state.adminCustomer);
@@ -76,6 +123,7 @@ const closeCustomerModal = () => {
 
   // ✅ Pagination logic
   const totalPages = Math.ceil(filteredOrders.length / ordersPerPage);
+  const paginationRange = getPaginationRange(currentPage, totalPages);
   const indexOfLastOrder = currentPage * ordersPerPage;
   const indexOfFirstOrder = indexOfLastOrder - ordersPerPage;
   const currentOrders = filteredOrders.slice(indexOfFirstOrder, indexOfLastOrder);
@@ -83,6 +131,11 @@ const closeCustomerModal = () => {
   const handlePageChange = (page) => {
     if (page >= 1 && page <= totalPages) setCurrentPage(page);
   };
+
+
+  useEffect(() => {
+  setCurrentPage(1);
+}, [searchTerm, selectedDate]);
 
   if (loading) return <p className="text-gray-600 text-center py-4">Loading order history...</p>;
   if (error) return <p className="text-red-500 text-center py-4">Error: {error}</p>;
@@ -226,18 +279,32 @@ const filteredLogs = (logs || []).filter(
             Prev
           </button>
 
-          {[...Array(totalPages)].map((_, i) => (
-            <button
-              key={i}
-              onClick={() => handlePageChange(i + 1)}
-              className={`px-3 py-1 rounded-lg border ${currentPage === i + 1
-                  ? "primaryBg text-white"
-                  : "bg-white text-gray-700 hover:bg-blue-100"
-                }`}
-            >
-              {i + 1}
-            </button>
-          ))}
+          {paginationRange.map((page, index) => {
+  if (page === "...") {
+    return (
+      <span
+        key={index}
+        className="px-3 py-1 text-gray-500 select-none"
+      >
+        ...
+      </span>
+    );
+  }
+
+  return (
+    <button
+      key={index}
+      onClick={() => handlePageChange(page)}
+      className={`px-3 py-1 rounded-lg border ${
+        currentPage === page
+          ? "primaryBg text-white"
+          : "bg-white text-gray-700 hover:bg-blue-100"
+      }`}
+    >
+      {page}
+    </button>
+  );
+})}
 
           <button
             onClick={() => handlePageChange(currentPage + 1)}
