@@ -213,8 +213,8 @@ try {
     currency: "INR",
     description: `Payment for service ${service_id} (${serviceYears} year/s)`, // ⭐ UPDATED
     customer: { name: customer_name, email: customer_email, contact: customer_contact },
-    notify: { sms: true, email: true },
-    reminder_enable: true,
+    notify: { sms: false, email: false },
+    reminder_enable: false,
     notes: {
       order_id: String(orderId),
       customer_id: String(customer_id),
